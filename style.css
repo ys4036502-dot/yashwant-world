@@ -20,3 +20,14 @@ button{font:700 16px system-ui,sans-serif;color:#fff;background:rgba(16,26,51,.7
 .cam{right:10px;bottom:170px;grid-template-columns:1fr 1fr}
 .cam button{height:48px;font-size:22px}
 @media(orientation:landscape){.cam{bottom:auto;top:64px}.pad button{width:64px;height:60px}}
+
+#mission{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(42vw,270px);padding:8px 11px;border:1px solid #ffc531;border-radius:12px;background:rgba(12,20,38,.78);font-size:11px;text-align:center;text-shadow:0 1px 3px #000}
+#mission b{display:block;color:#ffc531;font-size:10px;letter-spacing:1.5px}#mission span{display:block;margin-top:3px}
+#cash{color:#7dffae;font-weight:800}#weatherBtn{position:fixed;right:64px;top:8px;height:48px;padding:0 10px;font-size:12px}
+@media(max-width:600px){#mission{top:126px;width: min(60vw,240px)}#toast{top:170px}#weatherBtn{top:64px;right:8px;height:38px}}
+
+/* Yashwant Style in-game music player */
+#musicPlayer{position:fixed;z-index:8;left:50%;bottom:10px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #ffc531;border-radius:14px;background:rgba(8,14,28,.92);box-shadow:0 4px 18px #0008;touch-action:pan-y}
+.musicMeta{min-width:0;flex:1;display:flex;flex-direction:column;font-size:10px;line-height:1.35}.musicMeta b{color:#ffc531;letter-spacing:1px}.musicMeta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.musicControls{display:flex;gap:5px}.musicControls button{width:34px;height:34px;border-width:1px;border-radius:9px;font-size:13px}#trackSelect{max-width:112px;min-width:0;height:34px;border:1px solid #ffc531;border-radius:8px;background:#18233c;color:#fff;padding:0 4px;font-size:11px}.musicVol{display:flex;align-items:center;gap:3px;font-size:15px}.musicVol input{width:55px;accent-color:#ffc531}
+@media(max-width:430px){#musicPlayer{gap:5px;padding:7px}.musicMeta{max-width:92px}.musicControls{gap:3px}.musicControls button{width:30px;height:32px}#trackSelect{max-width:90px;font-size:10px}.musicVol input{width:42px}}

@@ -3,11 +3,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>YASHWANT WORLD – Open World 3D</title><link rel="stylesheet" href="style.css"></head><body>
 <canvas id="game"></canvas>
+<div id="musicPlayer" aria-label="Game music player">
+ <div class="musicMeta"><b>YASHWANT MUSIC</b><span id="trackName">धीरे धीरे अंधेरा</span></div>
+ <div class="musicControls"><button id="prevTrack" aria-label="Previous song">|◀</button><button id="musicToggle" aria-label="Play music">▶</button><button id="nextTrack" aria-label="Next song">▶|</button></div>
+ <select id="trackSelect" aria-label="Choose song"></select>
+ <label class="musicVol" title="Music volume">♪ <input id="musicVol" type="range" min="0" max="100" value="35"></label>
+ <audio id="bgMusic" preload="metadata"></audio>
+</div>
 <div id="loading" class="screen">Building the city…</div>
 <div id="menu" class="screen hide"><h1>YASHWANT<br>WORLD</h1><p>Open World 3D</p>
 <button data-a="play">Play Game</button><button data-a="garage">Choose vehicle</button><button data-a="settings">Settings</button></div>
 <div id="garage" class="screen hide"><h2>Choose vehicle</h2>
-<button data-v="car">Car</button><button data-v="bike">Motorcycle</button><button data-v="truck">Truck</button><button data-a="back">Back</button></div>
+<button data-v="car">Car</button><button data-v="bike">Motorcycle</button><button data-v="truck">Truck</button><button data-v="bus">City Bus</button><button data-a="back">Back</button></div>
 <div id="settings" class="screen hide"><h2>Settings</h2>
 <button id="snd" data-a="sound"></button><label>Volume <input id="vol" type="range" min="0" max="100"></label>
 <button id="gfx" data-a="gfx"></button><button data-a="back">Back</button></div>
@@ -15,8 +22,9 @@
 <button data-a="resume">Resume</button><button data-a="garage">Choose vehicle</button><button data-a="settings">Settings</button><button data-a="menu">Main menu</button></div>
 <div id="hud" class="hide">
 <canvas id="map" width="120" height="120"></canvas>
-<div id="info"><b id="speed">0</b> km/h<br><span id="where"></span></div>
-<button id="pbtn" data-a="pause" aria-label="Pause">II</button>
+<div id="info"><b id="speed">0</b> km/h<br><span id="where"></span><br><span id="cash">₹ 0</span></div>
+<div id="mission"><b>MISSION</b><span id="missionText">Visit the city landmark</span></div>
+<button id="weatherBtn" data-a="weather">Weather</button><button id="pbtn" data-a="pause" aria-label="Pause">II</button>
 <div id="toast"></div>
 <div class="pad left"><button data-k="left">◀</button><button data-k="right">▶</button></div>
 <div class="pad cam"><button data-k="camL">⟲</button><button data-k="camR">⟳</button></div>
