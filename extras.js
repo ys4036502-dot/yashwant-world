@@ -11,21 +11,21 @@ const toast=t=>{const e=document.getElementById('toast');e.textContent=t;setTime
 
 // Horn
 let ac;
-add('Horn',()=>{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=ac||new A();ac.resume();
+add('Horn',()=>{const A=window.AudioContext||window.webkitAudioContext;if(!A||!cfg.sound)return;ac=ac||new A();ac.resume();
  for(const f of [370,466]){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.45)}});
 
 // Radio: phone se apne gaane
 const player=new Audio(),pick=document.createElement('input');
 pick.type='file';pick.accept='audio/*';pick.multiple=true;pick.style.display='none';pick.setAttribute('aria-label','Choose music files');document.body.appendChild(pick);
-let songs=[],n=0,currentUrl='';
+let resume=false,songs=[],n=0,currentUrl='';
 player.volume=.7;
-window.addEventListener('yw-state',e=>{if(e.detail!=='play')player.pause()});
+window.addEventListener('yw-state',e=>{if(e.detail!=='play'){resume=resume||!!(songs.length&&!player.paused);player.pause()}else if(resume){resume=false;player.play().catch(()=>{})}});
 window.addEventListener('yw-volume',e=>{player.volume=Math.max(0,Math.min(1,Number(e.detail)||0))});
 const play=()=>{if(!songs.length)return;const f=songs[n%songs.length];if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(f);player.src=currentUrl;player.play().catch(()=>toast('Gaana nahi chala'));toast('♪ '+f.name)};
 pick.onchange=()=>{if(pick.files.length){songs=[...pick.files];n=0;play();radio.textContent='Next ♪'}};
 player.onended=()=>{n++;play()};
 const radio=add('Radio',()=>{if(!songs.length)pick.click();else{n++;play()}});
-add('Stop ♪',()=>{player.pause();player.currentTime=0;if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=''}toast('Radio stopped')});
+add('Stop ♪',()=>{resume=false;player.pause();player.currentTime=0;if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=''}toast('Radio stopped')});
 window.addEventListener('pagehide',()=>{player.pause();if(currentUrl)URL.revokeObjectURL(currentUrl)});
 
 // Trip meter aur badges

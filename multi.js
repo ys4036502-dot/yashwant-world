@@ -44,7 +44,7 @@ async function connect(asHost){
   if(host){clearTimeout(timer);say('Room code: '+code+' (dosto ko bhejo)');return}
   link=peer.connect(PRE+code,{reliable:true});
   link.on('open',()=>{clearTimeout(timer);say('Room '+code+' se jud gaye')});
-  link.on('data',onData);link.on('close',()=>leave('Room band ho gaya'));
+  link.on('data',onData);link.on('close',()=>{if(peer)leave('Room band ho gaya')});
  });
  peer.on('connection',k=>{
   k.on('open',()=>{
