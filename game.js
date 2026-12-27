@@ -98,49 +98,58 @@ scene.add(clouds);
 /* ---------- vehicles & player ---------- */
 const SPEC={car:{max:32,acc:14,turn:1.9,r:1.7,cam:9},bike:{max:40,acc:21,turn:2.7,r:.9,cam:7},truck:{max:21,acc:7,turn:1.15,r:2.4,cam:14},bus:{max:24,acc:8,turn:1.05,r:2.7,cam:16}};
 const wheelG=new T.CylinderGeometry(.5,.5,.4,12);wheelG.rotateZ(Math.PI/2);
-function wheel(g,x,z,s=1){const w=new T.Mesh(wheelG,mat(0x15161a));w.position.set(x,.5*s,z);w.scale.set(1,s,s);g.add(w);g.userData.w.push(w)}
+function wheel(g,x,z,s=1){
+ const w=new T.Group();w.position.set(x,.5*s,z);
+ const tyre=new T.Mesh(wheelG,mat(0x111215));tyre.scale.set(1,s,s);tyre.castShadow=true;w.add(tyre);
+ const rim=new T.Mesh(wheelG,gloss(0xc9d1d9));rim.scale.set(1.08,s*.58,s*.58);w.add(rim);
+ for(const a of[0,Math.PI/3,-Math.PI/3]){const k=box(.46,.07*s,.5*s,0x333a44,0,0,0,w);k.rotation.x=a}
+ g.add(w);g.userData.w.push(w);
+}
+// side profile ko chaudai mein kheench kar gol body banata hai
+function prof(g,pts,width,m){
+ const s=new T.Shape();s.moveTo(...pts[0]);pts.slice(1).forEach(q=>s.lineTo(...q));
+ const geo=new T.ExtrudeGeometry(s,{depth:width-.2,bevelThickness:.1,bevelSize:.08,bevelSegments:2});
+ geo.translate(0,0,-(width-.2)/2);geo.rotateY(-Math.PI/2);
+ const mesh=new T.Mesh(geo,m);mesh.castShadow=true;g.add(mesh);return mesh;
+}
 function makeVehicle(type,color){
- const g=new T.Group(),p=gloss(color),glass=gloss(0x1d2b3d);g.userData.w=[];
- if(type=='car'){box(2.2,.7,4.4,p,0,.85,0,g);box(1.9,.7,2.2,glass,0,1.5,-.3,g);box(1.95,.12,1.6,p,0,1.9,-.4,g);for(const x of[-1.1,1.1])for(const z of[-1.4,1.4])wheel(g,x,z)}
- else if(type=='bike'){box(.5,.5,1.6,p,0,.9,0,g);box(.4,.2,.8,0x222222,0,1.22,-.4,g);box(1.1,.1,.1,0x999999,0,1.45,.7,g);box(.15,.9,.15,0x999999,0,1,.85,g);wheel(g,0,1,1.1);wheel(g,0,-1,1.1)}
- else if(type=='bus'){box(3,2.8,8.5,p,0,2,0,g);box(2.85,1.05,8.1,glass,0,2.75,-.05,g);box(3.05,.35,8.55,0xffc531,0,3.35,0,g);for(const x of[-1.52,1.52])for(const z of[-2.8,0,2.8])wheel(g,x,z,1.25)}
- else{box(2.8,2.2,2,p,0,1.9,2.3,g);box(2.6,.9,.1,glass,0,2.4,3.33,g);box(3,2.6,4.8,0xdde1e6,0,2.2,-1.3,g);box(2.4,.4,7,0x333333,0,.9,0,g);for(const x of[-1.4,1.4])for(const z of[-2.8,-1.2,2.4])wheel(g,x,z,1.2)}
- // Vehicle details: bumpers, grille, mirrors, window frames, wheel hubs and lamps.
- const wheelHub=gloss(0x9aa3ad),rubber=gloss(0x15171b),chrome=gloss(0x89939c);
- if(type!=='bike'){
-  const width=type==='car'?2.2:type==='truck'?3:3;
-  const length=type==='car'?4.4:type==='truck'?8.5:8.5;
-  box(width*.94,.18,.18,chrome,0,.48,length/2-.04,g);
-  box(width*.94,.18,.18,chrome,0,.48,-length/2+.04,g);
-  box(width*.72,.28,.06,gloss(0x20252c),0,.92,length/2+.015,g);
-  for(const x of[-width*.34,width*.34]){
-   box(.32,.18,.07,new T.MeshBasicMaterial({color:0xfff2bf}),x,1.05,length/2+.02,g);
-   box(.30,.17,.07,new T.MeshBasicMaterial({color:0xff3030}),x,1.02,-length/2-.02,g);
-   box(.18,.16,.32,chrome,x*1.18,1.45,0,g);
-  }
-  for(const w of g.userData.w){
-   const hub=new T.Mesh(new T.CylinderGeometry(.19,.19,.43,12),wheelHub);
-   hub.rotation.z=Math.PI/2;hub.position.copy(w.position);hub.scale.set(1,.42,.42);g.add(hub);
-  }
-  if(type==='car'){
-   for(const x of[-.98,.98])for(const z of[-.25,.75])box(.035,.48,.85,chrome,x,1.48,z,g);
-   box(.07,.22,.32,glass,-1.12,1.48,.15,g);box(.07,.22,.32,glass,1.12,1.48,.15,g);
-  }else{
-   for(const x of[-1.53,1.53])for(const z of[-2.4,0,2.4])box(.05,.72,.06,chrome,x,2.7,z,g);
-  }
+ const g=new T.Group(),p=gloss(color),glass=gloss(0x14263d),chrome=gloss(0xaab4be),black=gloss(0x171a20);g.userData.w=[];
+ const head=new T.MeshBasicMaterial({color:0xfff2bf}),tail=new T.MeshBasicMaterial({color:0xff2a2a});
+ const lamps=(x,y,f,r)=>{for(const s of[-x,x]){box(.4,.18,.1,head,s,y,f,g);box(.4,.18,.1,tail,s,y,r,g)}};
+ if(type=='car'){
+  prof(g,[[-2.2,.5],[2.2,.5],[2.25,.95],[1.95,1.15],[.9,1.27],[-1.6,1.3],[-2.2,1.2]],2.2,p);
+  prof(g,[[-1.6,1.3],[1,1.27],[.3,1.93],[-.9,1.96]],1.9,glass);
+  box(1.95,.1,1.25,p,0,2,-.32,g);box(1.96,.66,.1,p,0,1.62,-.35,g);
+  for(const x of[-1.18,1.18]){box(.24,.16,.2,p,x,1.4,.75,g);for(const z of[-1.4,1.4])wheel(g,x*.94,z)}
+  box(1.3,.25,.08,black,0,.82,2.32,g);box(2,.15,.12,chrome,0,.55,2.3,g);box(2,.15,.12,chrome,0,.55,-2.3,g);
+  box(1.7,.08,.35,black,0,1.42,-2.05,g);lamps(.75,1,2.32,-2.32);
+ }else if(type=='bike'){
+  wheel(g,0,1.05,1.2);wheel(g,0,-1,1.2);
+  prof(g,[[-.7,.6],[.55,.6],[.75,1.1],[-.3,1.05]],.42,black);
+  ell(g,0,1.3,.15,.3,.27,.55,p);box(.4,.16,.9,black,0,1.22,-.55,g);ell(g,0,1.22,-1.05,.22,.16,.35,p);
+  for(const x of[-.22,.22]){const f=box(.09,1.15,.09,chrome,x,1.08,.88,g);f.rotation.x=-.35}
+  box(1.05,.07,.07,black,0,1.68,.65,g);ell(g,0,1.45,.86,.2,.2,.16,head);
+  box(.14,.14,1.2,chrome,.33,.55,-.45,g);box(.25,.15,.1,tail,0,1.25,-1.4,g);
+  const r=new T.Group(),jacket=gloss(0x20252c),jeans=gloss(0x2b4470);
+  const bar=(x,y,z,w,h,d,a,m)=>{const b=box(w,h,d,m,x,y,z,r);b.rotation.x=a};
+  bar(0,1.85,-.3,.52,.8,.32,.45,jacket);ell(r,0,2.45,-.02,.27,.28,.28,p);box(.4,.14,.08,glass,0,2.47,.24,r);
+  for(const x of[-.3,.3]){bar(x,1.82,.28,.13,.13,.85,.3,jacket);bar(x,1.32,-.22,.2,.2,.75,.1,jeans);bar(x,.92,.18,.17,.7,.17,.25,jeans)}
+  r.visible=false;g.add(r);g.userData.rider=r;
+ }else if(type=='bus'){
+  prof(g,[[-4.25,.6],[4.25,.6],[4.25,2.2],[4,3.45],[-4.25,3.45]],3,p);
+  box(3.08,.95,7.4,glass,0,2.5,-.2,g);box(2.7,1.2,.15,glass,0,2.5,4.24,g);box(2.9,.25,8,0xffc531,0,1.6,0,g);
+  for(const z of[-2.6,-1.2,.2,1.6,3])box(3.12,.95,.1,p,0,2.5,z,g);
+  box(1.8,.35,.1,black,0,3.25,4.2,g);box(2,.3,2.5,chrome,0,3.65,-1.5,g);
+  for(const x of[-1.45,1.45])for(const z of[-2.8,2.8])wheel(g,x,z,1.25);
+  lamps(1,1.05,4.35,-4.35);
  }else{
-  // motorcycle tank, fork, handlebar, headlamp, exhaust and seat details
-  ell(g,0,1.30,-.05,.34,.30,.48,p);
-  box(.52,.16,.78,gloss(0x22252b),0,1.18,-.60,g);
-  box(1.0,.08,.10,chrome,0,1.55,.78,g);
-  box(.18,.42,.18,chrome,0,1.20,.93,g);
-  const lamp=new T.Mesh(new T.SphereGeometry(.20,12,10),new T.MeshBasicMaterial({color:0xfff1bf}));
-  lamp.position.set(0,1.35,1.03);g.add(lamp);
-  const exhaust=new T.Mesh(new T.CylinderGeometry(.08,.11,1.0,10),chrome);exhaust.rotation.x=Math.PI/2;exhaust.position.set(.34,.55,-.25);g.add(exhaust);
-  for(const w of g.userData.w){const hub=new T.Mesh(new T.CylinderGeometry(.23,.23,.45,12),wheelHub);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);hub.scale.set(1,.35,.35);g.add(hub)}
+  prof(g,[[1.35,.8],[3.3,.8],[3.35,2],[2.9,3.1],[1.35,3.15]],2.8,p);
+  prof(g,[[2.35,2.1],[3.38,2.1],[2.97,2.95],[2.35,2.95]],2.9,glass);
+  box(3,2.5,4.8,0xdde1e6,0,2.35,-1.35,g);for(const z of[-3,-2,-1,0])box(3.08,2.4,.1,chrome,0,2.35,z,g);
+  box(2.4,.35,7,black,0,.9,-.1,g);box(2.8,.4,.25,chrome,0,.8,3.4,g);box(1.6,.6,.1,black,0,1.45,3.42,g);
+  for(const x of[-1.25,1.25]){box(.16,1.6,.16,chrome,x,3,1.2,g);for(const z of[-2.9,-1.5,2.5])wheel(g,x*1.12,z,1.3)}
+  lamps(1.05,1.2,3.45,-3.8);
  }
- const rear=type=='bus'?-4.25:type=='truck'?-3.75:type=='car'?-2.22:-.85,front=type=='bus'?4.25:type=='truck'?3.34:type=='car'?2.22:.95;
- box(.5,.2,.05,new T.MeshBasicMaterial({color:0xff3030}),0,1,rear,g);box(.5,.2,.05,new T.MeshBasicMaterial({color:0xfff6c0}),0,1,front,g);
  scene.add(g);return{type,g,x:0,y:0,z:0,h:0,v:0,s:SPEC[type]};
 }
 const fleet={car:makeVehicle('car',0xd9365e),bike:makeVehicle('bike',0xffc531),truck:makeVehicle('truck',0x2f6fe0),bus:makeVehicle('bus',0x168b70)};
@@ -149,37 +158,24 @@ const skin=gloss(0xb87952),shirt=gloss(0x246b83),pants=gloss(0x202a3a),shoe=glos
 function ell(parent,x,y,z,sx,sy,sz,material){const m=new T.Mesh(new T.SphereGeometry(1,18,14),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m}
 function limb(parent,x,y,z,length,r,material){const g=new T.Group();g.position.set(x,y,z);const m=new T.Mesh(new T.CylinderGeometry(r*.78,r,length,14),material);m.position.y=-length/2;m.castShadow=true;g.add(m);ell(g,0,-length,0,r,r,r,material);parent.add(g);return g}
 function makeHuman(topColor=0x246b83,bottomColor=0x202a3a,skinColor=0xb87952){
- const g=new T.Group(),top=gloss(topColor),bottom=gloss(bottomColor),flesh=gloss(skinColor),dark=gloss(0x171719),shoeM=gloss(0x11151b),moving=[];
- // torso, hips and neck
- ell(g,0,1.48,0,.34,.48,.22,top);ell(g,0,1.12,0,.25,.20,.17,bottom);
- const neck=new T.Mesh(new T.CylinderGeometry(.085,.10,.18,12),flesh);neck.position.y=1.91;g.add(neck);
- // head, ears, nose, eyes, brows and hair
- ell(g,0,2.17,0,.205,.265,.19,flesh);
- ell(g,-.205,2.17,0,.045,.07,.045,flesh);ell(g,.205,2.17,0,.045,.07,.045,flesh);
- ell(g,0,2.25,.177,.035,.045,.035,flesh);
- for(const x of[-.073,.073]){ell(g,x,2.22,.174,.022,.022,.014,dark);ell(g,x,2.27,.18,.035,.012,.012,dark)}
- ell(g,0,2.39,-.018,.215,.105,.195,dark);
- // hair back and side locks
- ell(g,0,2.20,-.145,.20,.22,.06,dark);
- // arms with shoulder, upper arm and forearm
+ const g=new T.Group(),top=gloss(topColor),bottom=gloss(bottomColor),flesh=gloss(skinColor),dark=gloss(0x17120f),shoeM=gloss(0xf2f2f2),moving=[];
+ const tube=(p,y,len,a,b,m)=>{const c=new T.Mesh(new T.CylinderGeometry(a,b,len,10),m);c.position.y=y;c.castShadow=true;p.add(c);return c};
+ tube(g,1.45,.7,.3,.21,top).scale.z=.65;ell(g,0,1.78,0,.34,.13,.2,top);
+ tube(g,1.09,.1,.215,.215,dark).scale.z=.7;ell(g,0,1.02,0,.22,.14,.16,bottom);
+ tube(g,1.9,.14,.075,.085,flesh);ell(g,0,2.14,0,.19,.23,.19,flesh);
+ ell(g,0,2.29,-.03,.215,.13,.215,dark);ell(g,0,2.34,.09,.17,.08,.13,dark);
+ for(const x of[-.07,.07]){ell(g,x,2.17,.175,.025,.022,.015,dark);ell(g,x,2.22,.178,.05,.012,.012,dark)}
+ ell(g,0,2.11,.19,.03,.045,.035,flesh);box(.09,.018,.02,0x8a3b3b,0,2.03,.175,g);
  for(const x of[-.39,.39]){
-  const arm=new T.Group();arm.position.set(x,1.78,0);
-  ell(arm,0,0,0,.13,.14,.13,top);
-  const upper=limb(arm,0,-.04,0,.34,.085,flesh);
-  const elbow=ell(arm,0,-.37,0,.085,.085,.085,flesh);
-  const lower=limb(arm,0,-.40,0,.31,.067,flesh);
-  ell(arm,0,-.73,.015,.075,.105,.065,flesh);
-  g.add(arm);moving.push(arm);
+  const arm=new T.Group();arm.position.set(x,1.76,0);
+  ell(arm,0,0,0,.11,.12,.11,top);tube(arm,-.18,.34,.095,.075,top);tube(arm,-.49,.32,.065,.05,flesh);
+  ell(arm,0,-.7,0,.06,.09,.05,flesh);g.add(arm);moving.push(arm);
  }
- // legs with knees and shoes
- for(const x of[-.16,.16]){
-  const leg=new T.Group();leg.position.set(x,1.02,0);
-  ell(leg,0,-.03,0,.14,.16,.15,bottom);
-  limb(leg,0,-.12,0,.34,.105,bottom);
-  ell(leg,0,-.47,0,.105,.105,.105,bottom);
-  const shin=limb(leg,0,-.49,0,.37,.078,bottom);
-  const foot=ell(leg,0,-.87,.08,.12,.075,.22,shoeM);
-  g.add(leg);moving.push(leg);
+ for(const x of[.14,-.14]){
+  const leg=new T.Group(),knee=new T.Group();leg.position.set(x,1,0);knee.position.y=-.45;
+  tube(leg,-.22,.46,.13,.095,bottom);tube(knee,-.2,.42,.095,.07,bottom);
+  ell(knee,0,-.45,.07,.11,.085,.21,shoeM);box(.2,.04,.38,0x222222,0,-.53,.07,knee);
+  leg.add(knee);leg.userData.knee=knee;g.add(leg);moving.push(leg);
  }
  g.userData.limbs=moving;
  return g;
@@ -318,8 +314,10 @@ function update(dt){
    if(l<min&&l>0){me.x=o.x+dx/l*min;me.z=o.z+dz/l*min}
   }
   me.walk+=Math.abs(sp)*dt*2.4;const a=sp?Math.sin(me.walk)*.72:0;
-  limbs.forEach((l,i)=>{l.rotation.x=(i%2===0?a:-a)*(key.brake?1.35:1);l.rotation.z=(i<2?-.04:.02)});
+  limbs.forEach((l,i)=>{l.rotation.x=(i%2===0?a:-a)*(key.brake?1.35:1);l.rotation.z=(i<2?-.04:.02);if(l.userData.knee)l.userData.knee.rotation.x=Math.max(0,l.rotation.x)*1.1});
+
  }
+ fleet.bike.g.userData.rider.visible=driving===fleet.bike;
  const p=driving||me;
  for(const c of traffic){
   const x=c.axis?c.p:c.road-c.dir*3.5,z=c.axis?c.road+c.dir*3.5:c.p;
