@@ -110,9 +110,16 @@ function makeVehicle(type,color){
  scene.add(g);return{type,g,x:0,y:0,z:0,h:0,v:0,s:SPEC[type]};
 }
 const fleet={car:makeVehicle('car',0xd9365e),bike:makeVehicle('bike',0xffc531),truck:makeVehicle('truck',0x2f6fe0),bus:makeVehicle('bus',0x168b70)};
+// More natural third-person avatar: shaped torso, neck, head, arms, legs and shoes.
 const man=new T.Group(),limbs=[];
-box(.8,.9,.45,0xd9365e,0,1.45,0,man);box(.5,.5,.5,0xc98d66,0,2.18,0,man);box(.54,.16,.54,0x221a14,0,2.45,0,man);
-for(const[x,y,c]of[[-.22,1,0x22304f],[.22,1,0x22304f],[-.55,1.85,0xc98d66],[.55,1.85,0xc98d66]]){const l=new T.Group();l.position.set(x,y,0);box(.26,.95,.28,c,0,-.48,0,l);man.add(l);limbs.push(l)}
+const skin=gloss(0xb87952),shirt=gloss(0x246b83),pants=gloss(0x202a3a),shoe=gloss(0x15191f),hair=gloss(0x171719);
+function ell(parent,x,y,z,sx,sy,sz,material){const m=new T.Mesh(new T.SphereGeometry(1,16,12),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m}
+function limb(parent,x,y,z,length,r,material){const g=new T.Group();g.position.set(x,y,z);const m=new T.Mesh(new T.CylinderGeometry(r*.78,r,length,12),material);m.position.y=-length/2;m.castShadow=true;g.add(m);ell(g,0,-length,0,r,r,r,material);parent.add(g);return g}
+ell(man,0,1.48,0,.39,.53,.23,shirt);ell(man,0,1.93,0,.19,.16,.18,skin);ell(man,0,2.22,0,.23,.29,.22,skin);ell(man,0,2.43,-.025,.235,.105,.23,hair);
+ell(man,-.235,2.22,0,.045,.07,.035,skin);ell(man,.235,2.22,0,.045,.07,.035,skin);
+for(const x of[-.085,.085])ell(man,x,2.25,.195,.025,.025,.018,gloss(0x171717));
+for(const x of[-.19,.19]){const leg=limb(man,x,.99,0,.78,.105,pants);ell(man,x,.12,.075,.14,.09,.24,shoe);limbs.push(leg)}
+for(const x of[-.48,.48]){const arm=limb(man,x,1.78,0,.68,.095,skin);ell(man,x,1.05,.015,.105,.13,.11,skin);limbs.push(arm)}
 scene.add(man);
 const me={x:3.5,y:0,z:-20,h:0,v:0,r:.5,walk:0};
 let driving=null,current=fleet[save.type]?save.type:'car';
@@ -183,10 +190,17 @@ playlist.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.te
 bgMusic.volume=Number(musicVol.value)/100;
 const musicStatus=$('musicStatus');
 function setMusicStatus(message){if(musicStatus)musicStatus.textContent=message}
+let trackCandidates=[],trackCandidateIndex=0;
+function candidateUrls(src){
+ const clean=src.replace(/^\.\//,'');
+ const paths=[clean,'./'+clean,'/yashwant-world/'+clean,'/yashwant-world/yashwant-world/'+clean,'./yashwant-world/'+clean];
+ return [...new Set(paths.map(p=>new URL(p,location.href).href))];
+}
 function loadTrack(i,autoplay=false){
  trackIndex=(i+playlist.length)%playlist.length;const t=playlist[trackIndex];
- bgMusic.pause();bgMusic.src=new URL(t.src,document.baseURI).href;bgMusic.load();
- trackSelect.value=String(trackIndex);$('trackName').textContent=t.name;setMusicStatus('Ready · tap ▶');
+ bgMusic.pause();trackCandidates=candidateUrls(t.src);trackCandidateIndex=0;
+ bgMusic.src=trackCandidates[0];bgMusic.load();
+ trackSelect.value=String(trackIndex);$('trackName').textContent=t.name;setMusicStatus('Loading audio…');
  if(autoplay)playMusic();
 }
 async function playMusic(){
@@ -196,8 +210,9 @@ async function playMusic(){
   await bgMusic.play();
   setMusicStatus('♪ Playing');syncMusicButton();
  }catch(err){
-  musicToggle.textContent='▶';
-  setMusicStatus(err&&err.name==='NotAllowedError'?'Tap ▶ to allow music':'Song load failed');
+  if(err&&err.name==='NotAllowedError'){musicToggle.textContent='▶';setMusicStatus('Tap ▶ to allow music');return;}
+  if(trackCandidateIndex+1<trackCandidates.length){trackCandidateIndex++;bgMusic.src=trackCandidates[trackCandidateIndex];bgMusic.load();setMusicStatus('Trying music folder…');return;}
+  musicToggle.textContent='▶';setMusicStatus('Audio missing: upload music folder');
  }
 }
 function syncMusicButton(){musicToggle.textContent=bgMusic.paused?'▶':'Ⅱ'}
@@ -209,7 +224,7 @@ trackSelect.addEventListener('change',()=>loadTrack(+trackSelect.value,true));
 musicVol.addEventListener('input',()=>{bgMusic.volume=Number(musicVol.value)/100});
 bgMusic.addEventListener('play',()=>{syncMusicButton();setMusicStatus('♪ Playing')});
 bgMusic.addEventListener('pause',syncMusicButton);
-bgMusic.addEventListener('error',()=>{syncMusicButton();setMusicStatus('Song file not found · check music folder')});
+bgMusic.addEventListener('error',()=>{if(trackCandidateIndex+1<trackCandidates.length){trackCandidateIndex++;bgMusic.src=trackCandidates[trackCandidateIndex];bgMusic.load();setMusicStatus('Trying alternate music path…')}else{syncMusicButton();setMusicStatus('Audio missing: upload music folder')}});
 bgMusic.addEventListener('canplay',()=>{if(bgMusic.paused)setMusicStatus('Ready · tap ▶')});
 bgMusic.addEventListener('ended',()=>loadTrack(trackIndex+1,true));
 function startAudio(){
@@ -270,7 +285,7 @@ function update(dt){
   d.g.rotation.z=d.type=='bike'?-turn*d.v/s.max*.45:0;
  }else{
   me.h+=turn*2.8*dt;
-  const sp=(key.gas?1:key.rev?-.6:0)*(key.brake?10:5);
+  const direction=key.gas?1:key.rev?-.6:key.brake?1:0;const sp=direction*(key.brake?9.5:3.2);
   me.x+=Math.sin(me.h)*sp*dt;me.z+=Math.cos(me.h)*sp*dt;collide(me);
   for(const o of[...traffic,...Object.values(fleet)]){
    if(o.y>2)continue;
@@ -278,7 +293,7 @@ function update(dt){
    if(l<min&&l>0){me.x=o.x+dx/l*min;me.z=o.z+dz/l*min}
   }
   me.walk+=Math.abs(sp)*dt*2;const a=sp?Math.sin(me.walk)*.7:0;
-  limbs.forEach((l,i)=>l.rotation.x=(i==0||i==3?a:-a));
+  limbs.forEach((l,i)=>l.rotation.x=(i<2?a:-a)*(key.brake?1.25:1));
  }
  const p=driving||me;
  for(const c of traffic){
@@ -296,10 +311,10 @@ function update(dt){
 }
 const camPos=new T.Vector3();
 function follow(dt){
- const p=driving||me,a=p.h+camYaw;let d=driving?driving.s.cam*1.4:8.5;
+ const p=driving||me,a=p.h+camYaw;let d=driving?driving.s.cam*1.4:6.2;
  const blocked=k=>colliders.some(c=>c.hw>2&&Math.abs(p.x-Math.sin(a)*k-c.x)<c.hw+.5&&Math.abs(p.z-Math.cos(a)*k-c.z)<c.hd+.5);
  while(d>2.5&&blocked(d))d-=.8;
- camPos.set(p.x-Math.sin(a)*d,p.y+2.5+d*.3,p.z-Math.cos(a)*d);
+ camPos.set(p.x-Math.sin(a)*d,p.y+(driving?2.5:2.1)+d*(driving?.3:.22),p.z-Math.cos(a)*d);
  camera.position.lerp(camPos,1-Math.exp(-8*dt));camera.lookAt(p.x,p.y+1.8,p.z);
 }
 let clock=save.time??.3,found=save.found||[];
