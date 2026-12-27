@@ -26,31 +26,17 @@ button{font:700 16px system-ui,sans-serif;color:#fff;background:rgba(16,26,51,.7
 #cash{color:#7dffae;font-weight:800}#weatherBtn{position:fixed;right:64px;top:8px;height:48px;padding:0 10px;font-size:12px}
 @media(max-width:600px){#mission{top:126px;width: min(60vw,240px)}#toast{top:170px}#weatherBtn{top:64px;right:8px;height:38px}}
 
-/* Yashwant Style in-game music player */
-#musicPlayer{position:fixed;z-index:8;left:50%;bottom:10px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #ffc531;border-radius:14px;background:rgba(8,14,28,.92);box-shadow:0 4px 18px #0008;touch-action:pan-y}
-.musicMeta{min-width:0;flex:1;display:flex;flex-direction:column;font-size:10px;line-height:1.35}.musicMeta b{color:#ffc531;letter-spacing:1px}.musicMeta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
-.musicControls{display:flex;gap:5px}.musicControls button{width:34px;height:34px;border-width:1px;border-radius:9px;font-size:13px}#trackSelect{max-width:112px;min-width:0;height:34px;border:1px solid #ffc531;border-radius:8px;background:#18233c;color:#fff;padding:0 4px;font-size:11px}.musicVol{display:flex;align-items:center;gap:3px;font-size:15px}.musicVol input{width:55px;accent-color:#ffc531}
-@media(max-width:430px){#musicPlayer{gap:5px;padding:7px}.musicMeta{max-width:92px}.musicControls{gap:3px}.musicControls button{width:30px;height:32px}#trackSelect{max-width:90px;font-size:10px}.musicVol input{width:42px}}
-
-/* Mobile HUD spacing: keep driving controls clear of the music dock */
-#musicPlayer{bottom:calc(8px + env(safe-area-inset-bottom,0px));min-height:58px}
+/* V2.3 mobile controls and cinematic third-person HUD */
+.pad{z-index:6}
+#hud{z-index:4}
+#info,#mission,#map,#weatherBtn,#pbtn{z-index:5}
+.pad button{background:rgba(9,17,31,.82);box-shadow:0 4px 12px #0008}
+.pad button.on{background:#b52f50;transform:scale(.96)}
 @media(max-width:600px) and (orientation:portrait){
- .pad{bottom:calc(104px + env(safe-area-inset-bottom,0px));gap:6px}
- .pad button{width:58px;height:56px;font-size:12px}
- .left button{font-size:22px}
- .cam{bottom:250px}
+ .pad{bottom:calc(18px + env(safe-area-inset-bottom,0px));}
+ .left{left:12px;bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ .right{right:12px;bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ .pad button{width:62px;height:58px;font-size:12px}
+ .cam{right:12px;bottom:220px}
  #mission{top:126px}
 }
-@media(max-height:700px) and (orientation:portrait){
- .pad{bottom:calc(94px + env(safe-area-inset-bottom,0px))}
- .pad button{height:48px;width:54px}
- .cam{bottom:205px}
-}
-@media(max-width:390px){
- #musicPlayer{gap:4px;padding:6px}
- .musicMeta{max-width:78px}
- .musicControls button{width:28px;height:30px}
- #trackSelect{max-width:82px}
- .musicVol input{width:36px}
-}
-#musicStatus{display:block;color:#b9c8df;font-size:9px;line-height:1.1;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
