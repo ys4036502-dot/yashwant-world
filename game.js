@@ -1,8 +1,12 @@
 'use strict';
-const $=id=>document.getElementById(id),T=THREE,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('loading').textContent='Game library could not load. Check your internet connection and refresh.';throw new Error('Three.js library unavailable');}
+const T=THREE,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const SAVE='yashwantWorld1';
 let save={};try{save=JSON.parse(localStorage.getItem(SAVE))||{}}catch(e){}
-const cfg=Object.assign({sound:true,vol:50,gfx:1},save.cfg);
+const cfg=Object.assign({sound:true,vol:50,gfx:1},save.cfg||{});
+cfg.sound=cfg.sound!==false;cfg.vol=clamp(Number(cfg.vol)||50,0,100);cfg.gfx=Math.round(clamp(Number(cfg.gfx)||1,0,2));
+if(!Array.isArray(save.found))save.found=[];if(!Number.isFinite(Number(save.cash)))save.cash=0;if(!Number.isFinite(Number(save.missionIndex)))save.missionIndex=0;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas:$('game'),antialias:true,powerPreference:'high-performance'})}
 catch(e){$('loading').textContent='WebGL is not available on this browser.';throw e}
@@ -75,6 +79,7 @@ for(let i=0;i<6;i++)for(let j=0;j<6;j++){
  }
 }
 place('Yashwant Tower',-40,10);place('Flyover',60,-55);place('North Highway',20,229);
+place('Grand Hotel',120,-120);place('City Mall',-120,80);place('City Hospital',-160,-80);place('Sports Stadium',160,160);
 instanced(new T.CylinderGeometry(.3,.4,3,6),mat(0x6b4a2b),trees,(o,v)=>o.position.set(v[0],1.5,v[1]));
 instanced(new T.IcosahedronGeometry(2.2,0),mat(0x2f7d3a),trees,(o,v)=>o.position.set(v[0],4.2,v[1])).castShadow=true;
 trees.forEach(v=>solid(v[0],v[1],.8,.8));
@@ -188,12 +193,12 @@ function park(o,x,z,h){Object.assign(o,{x,z,h,v:0,y:0})}
 park(fleet.car,3.5,-12,0);park(fleet.bike,-4,-26,0);park(fleet.truck,3.5,-38,0);park(fleet.bus,-4,-48,0);
 if(save.pos){me.x=save.pos[0];me.z=save.pos[1];park(fleet[current],me.x+4,me.z,0)}
 const traffic=[];
-for(let i=0;i<14;i++){const c=makeVehicle(i%5?'car':'truck',[0xffffff,0x2bb3a3,0xf08a24,0x7b5cd6,0x333a46][i%5]);Object.assign(c,{axis:i%2,road:[-160,-80,0,160][i/2%4|0],dir:i%4<2?1:-1,p:R()*480-240});traffic.push(c)}
+for(let i=0;i<20;i++){const c=makeVehicle(i%5?'car':'truck',[0xffffff,0x2bb3a3,0xf08a24,0x7b5cd6,0x333a46][i%5]);Object.assign(c,{axis:i%2,road:[-160,-80,0,160][i/2%4|0],dir:i%4<2?1:-1,p:R()*480-240});traffic.push(c)}
 
 
 // Ambient pedestrians: small groups walking on sidewalks and around park paths.
 const pedestrians=[];
-for(let i=0;i<16;i++){
+for(let i=0;i<24;i++){
  const palette=[0x355c7d,0x8b4a62,0x65734b,0xb17a3a,0x4c596d,0x8c8c8c];
  const npc=makeHuman(palette[i%palette.length],i%2?0x30343d:0x202a3a,[0xb87952,0x8d5b3d,0xd19a72][i%3]);
  scene.add(npc);
@@ -237,23 +242,25 @@ function choose(type){
  if(driving)park(driving,x-7*Math.cos(h),z+7*Math.sin(h),h);
  current=type;driving=fleet[type];park(driving,x,z,h);collide(driving);camYaw=0;labels();persist();show('play');
 }
-let cash=save.cash||0,missionIndex=save.missionIndex||0,weather=save.weather||'clear';
+let cash=Math.max(0,Number(save.cash)||0),missionIndex=Math.max(0,Math.floor(Number(save.missionIndex)||0)),weather=['clear','fog','rain'].includes(save.weather)?save.weather:'clear';
 function persist(){const o=driving||me;try{localStorage.setItem(SAVE,JSON.stringify({cfg,type:current,pos:[o.x,o.z],time:clock,found,cash,missionIndex,weather}))}catch(e){}}
-function updateMission(){const target=places[missionIndex%places.length];$('missionText').textContent='Reach '+target.name+' · '+Math.round(Math.hypot((driving||me).x-target.x,(driving||me).z-target.z))+' m';$('cash').textContent='₹ '+cash}
+function updateMission(){const target=places[missionIndex%places.length],reward=250+Math.min(missionIndex,20)*25;$('missionText').textContent='Reach '+target.name+' · '+Math.round(Math.hypot((driving||me).x-target.x,(driving||me).z-target.z))+' m · ₹'+reward;$('cash').textContent='₹ '+cash}
 
 /* ---------- menus, sound, quality ---------- */
 let state='menu',back='menu',audio,osc,gain;
 function show(s){
- state=s;for(const id of['menu','garage','settings','pause'])$(id).classList.toggle('hide',id!=s);
+ state=s;for(const id of['menu','garage','settings','about','pause'])$(id).classList.toggle('hide',id!=s);
  $('hud').classList.toggle('hide',s!='play');for(const k in key)key[k]=false;drag=null;
  if(gain)gain.gain.value=0;
+ window.dispatchEvent(new CustomEvent('yw-state',{detail:s}));
 }
 function startAudio(){
  if(!audio)try{audio=new(window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();gain=audio.createGain();osc.type='sawtooth';gain.gain.value=0;const f=audio.createBiquadFilter();f.frequency.value=500;osc.connect(f);f.connect(gain);gain.connect(audio.destination);osc.start()}catch(e){}
  if(audio)audio.resume();
 }
 function quality(){
- renderer.setPixelRatio([.7,1,Math.min(devicePixelRatio,2)][cfg.gfx]);
+ const mobile=matchMedia('(max-width: 800px)').matches;
+ renderer.setPixelRatio([.65,Math.min(devicePixelRatio,mobile?1.35:1.5),Math.min(devicePixelRatio,mobile?1.5:2)][cfg.gfx]);
  renderer.shadowMap.enabled=true;sun.castShadow=cfg.gfx==2;clouds.visible=cfg.gfx>0;
  camera.far=[260,450,700][cfg.gfx];scene.fog.far=camera.far-30;resize();
 }
@@ -264,12 +271,13 @@ document.querySelectorAll('[data-a],[data-v]').forEach(b=>b.addEventListener('cl
  if(b.dataset.v)return choose(b.dataset.v);
  if(a=='play'||a=='resume'){show('play');}
  else if(a=='pause'){persist();show('pause')}
- else if(a=='garage'||a=='settings'){back=state;show(a)}
+ else if(a=='garage'||a=='settings'||a=='about'){back=state;show(a)}
  else if(a=='back')show(back);
  else if(a=='menu')show('menu');
  else{if(a=='sound')cfg.sound=!cfg.sound;else if(a=='weather'){weather=weather=='clear'?'fog':weather=='fog'?'rain':'clear';scene.fog.near=weather=='fog'?12:80;scene.fog.far=weather=='fog'?125:([260,450,700][cfg.gfx]-30);scene.background.set(weather=='fog'?0x9aa6b2:weather=='rain'?0x536477:0x87bdf0);toast('Weather: '+weather.toUpperCase())}else{cfg.gfx=(cfg.gfx+1)%3;quality()}labels();persist()}
 }));
-$('vol').addEventListener('input',e=>{cfg.vol=+e.target.value;persist()});
+$('vol').addEventListener('input',e=>{cfg.vol=clamp(+e.target.value,0,100);window.dispatchEvent(new CustomEvent('yw-volume',{detail:cfg.vol/100}));persist()});
+window.dispatchEvent(new CustomEvent('yw-volume',{detail:cfg.vol/100}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(state=='play')show('pause');if(audio)audio.suspend();}else if(audio)audio.resume()});
 
 /* ---------- simulation ---------- */
@@ -342,7 +350,7 @@ function update(dt){
  for(const v of Object.values(fleet)){v.g.position.set(v.x,v.y,v.z);v.g.rotation.y=v.h}
  man.visible=!driving;man.position.set(me.x,0,me.z);man.rotation.y=me.h;
  for(const q of places)if(!found.includes(q.name)&&Math.hypot(p.x-q.x,p.z-q.z)<18){found.push(q.name);toast('Discovered: '+q.name+' ('+found.length+'/'+places.length+')');persist()}
- const target=places[missionIndex%places.length];if(Math.hypot(p.x-target.x,p.z-target.z)<15){cash+=250;missionIndex++;toast('MISSION COMPLETE! +₹250');persist()}updateMission();
+ const target=places[missionIndex%places.length];if(Math.hypot(p.x-target.x,p.z-target.z)<15){const reward=250+Math.min(missionIndex,20)*25;cash+=reward;missionIndex++;toast('MISSION COMPLETE! +₹'+reward);persist()}updateMission();
 }
 const camPos=new T.Vector3();
 function follow(dt){

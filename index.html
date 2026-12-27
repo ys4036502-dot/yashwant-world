@@ -5,12 +5,13 @@
 <canvas id="game"></canvas>
 <div id="loading" class="screen">Building the city…</div>
 <div id="menu" class="screen hide"><h1>YASHWANT<br>WORLD</h1><p>Open World 3D</p>
-<button data-a="play">Play Game</button><button data-a="garage">Choose vehicle</button><button data-a="settings">Settings</button></div>
+<button data-a="play">Play Game</button><button data-a="garage">Choose vehicle</button><button data-a="settings">Settings</button><button data-a="about">About &amp; Privacy</button></div>
 <div id="garage" class="screen hide"><h2>Choose vehicle</h2>
 <button data-v="car">Car</button><button data-v="bike">Motorcycle</button><button data-v="truck">Truck</button><button data-v="bus">City Bus</button><button data-a="back">Back</button></div>
 <div id="settings" class="screen hide"><h2>Settings</h2>
 <button id="snd" data-a="sound"></button><label>Volume <input id="vol" type="range" min="0" max="100"></label>
 <button id="gfx" data-a="gfx"></button><button data-a="back">Back</button></div>
+<div id="about" class="screen hide"><h2>About YASHWANT WORLD</h2><p class="about-copy">A fan-made 3D browser driving game project.</p><p class="about-copy"><b>Privacy:</b> Game progress and settings are saved only in this browser using local storage. The Radio button reads audio files you choose on your device; the game does not upload those files.</p><p class="about-copy">The game loads the Three.js library from a third-party CDN. No account or sign-in is required.</p><p class="about-copy"><b>Feedback:</b> Share gameplay feedback with the person who shared this game. Do not post your phone number, home address, passwords, or other private details.</p><button data-a="back">Back</button></div>
 <div id="pause" class="screen hide"><h2>Paused</h2>
 <button data-a="resume">Resume</button><button data-a="garage">Choose vehicle</button><button data-a="settings">Settings</button><button data-a="menu">Main menu</button></div>
 <div id="hud" class="hide">
@@ -23,5 +24,6 @@
 <div class="pad cam"><button data-k="camL">⟲</button><button data-k="camR">⟳</button></div>
 <div class="pad right"><button id="use">Enter</button><button data-k="rev">Reverse</button><button data-k="brake" id="brk">Brake</button><button data-k="gas" id="gas">Accelerate</button></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="game.js"></script><script src="extras.js"></script></body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+onerror="document.getElementById('loading').textContent='Game library could not load. Check your internet connection and refresh.'"></script>
+<script src="game.js"></script><script src="extras.js"></script><script src="gta.js"></script></body></html>
