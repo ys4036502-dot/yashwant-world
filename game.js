@@ -180,17 +180,37 @@ const playlist=[
 let trackIndex=0;
 const bgMusic=$('bgMusic'),trackSelect=$('trackSelect'),musicToggle=$('musicToggle'),musicVol=$('musicVol');
 playlist.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t.name;trackSelect.appendChild(o)});
-bgMusic.volume=.35;
-function loadTrack(i,autoplay=false){trackIndex=(i+playlist.length)%playlist.length;const t=playlist[trackIndex];bgMusic.src=t.src;trackSelect.value=String(trackIndex);$('trackName').textContent=t.name;if(autoplay)playMusic()}
-function playMusic(){const p=bgMusic.play();if(p&&p.catch)p.catch(()=>{musicToggle.textContent='▶'})}
+bgMusic.volume=Number(musicVol.value)/100;
+const musicStatus=$('musicStatus');
+function setMusicStatus(message){if(musicStatus)musicStatus.textContent=message}
+function loadTrack(i,autoplay=false){
+ trackIndex=(i+playlist.length)%playlist.length;const t=playlist[trackIndex];
+ bgMusic.pause();bgMusic.src=new URL(t.src,document.baseURI).href;bgMusic.load();
+ trackSelect.value=String(trackIndex);$('trackName').textContent=t.name;setMusicStatus('Ready · tap ▶');
+ if(autoplay)playMusic();
+}
+async function playMusic(){
+ try{
+  if(!bgMusic.src)loadTrack(trackIndex,false);
+  setMusicStatus('Loading song…');
+  await bgMusic.play();
+  setMusicStatus('♪ Playing');syncMusicButton();
+ }catch(err){
+  musicToggle.textContent='▶';
+  setMusicStatus(err&&err.name==='NotAllowedError'?'Tap ▶ to allow music':'Song load failed');
+ }
+}
 function syncMusicButton(){musicToggle.textContent=bgMusic.paused?'▶':'Ⅱ'}
 loadTrack(0,false);
-musicToggle.addEventListener('click',()=>{if(bgMusic.paused)playMusic();else bgMusic.pause();syncMusicButton()});
+musicToggle.addEventListener('click',()=>{if(bgMusic.paused)playMusic();else{bgMusic.pause();setMusicStatus('Paused')}syncMusicButton()});
 $('prevTrack').addEventListener('click',()=>loadTrack(trackIndex-1,true));
 $('nextTrack').addEventListener('click',()=>loadTrack(trackIndex+1,true));
 trackSelect.addEventListener('change',()=>loadTrack(+trackSelect.value,true));
-musicVol.addEventListener('input',()=>{bgMusic.volume=+musicVol.value/100});
-bgMusic.addEventListener('play',syncMusicButton);bgMusic.addEventListener('pause',syncMusicButton);
+musicVol.addEventListener('input',()=>{bgMusic.volume=Number(musicVol.value)/100});
+bgMusic.addEventListener('play',()=>{syncMusicButton();setMusicStatus('♪ Playing')});
+bgMusic.addEventListener('pause',syncMusicButton);
+bgMusic.addEventListener('error',()=>{syncMusicButton();setMusicStatus('Song file not found · check music folder')});
+bgMusic.addEventListener('canplay',()=>{if(bgMusic.paused)setMusicStatus('Ready · tap ▶')});
 bgMusic.addEventListener('ended',()=>loadTrack(trackIndex+1,true));
 function startAudio(){
  if(!audio)try{audio=new(window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();gain=audio.createGain();osc.type='sawtooth';gain.gain.value=0;const f=audio.createBiquadFilter();f.frequency.value=500;osc.connect(f);f.connect(gain);gain.connect(audio.destination);osc.start()}catch(e){}
@@ -276,7 +296,7 @@ function update(dt){
 }
 const camPos=new T.Vector3();
 function follow(dt){
- const p=driving||me,a=p.h+camYaw;let d=driving?driving.s.cam:6;
+ const p=driving||me,a=p.h+camYaw;let d=driving?driving.s.cam*1.4:8.5;
  const blocked=k=>colliders.some(c=>c.hw>2&&Math.abs(p.x-Math.sin(a)*k-c.x)<c.hw+.5&&Math.abs(p.z-Math.cos(a)*k-c.z)<c.hd+.5);
  while(d>2.5&&blocked(d))d-=.8;
  camPos.set(p.x-Math.sin(a)*d,p.y+2.5+d*.3,p.z-Math.cos(a)*d);
