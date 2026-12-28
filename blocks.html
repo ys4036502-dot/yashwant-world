@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>YASHWANT WORLD – Block World</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+body{overflow:hidden;background:#8ecbff;font-family:system-ui,sans-serif}
+canvas{display:block}
+button{border:2px solid #fff8;background:#0007;color:#fff;border-radius:10px;font-weight:700;font-size:14px}
+.abs{position:fixed}
+#cross{left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:26px;text-shadow:0 0 3px #000;pointer-events:none}
+#move{left:12px;bottom:76px;display:grid;grid-template:repeat(3,52px)/repeat(3,52px);gap:4px}
+#act{right:12px;bottom:76px;display:grid;grid-template:repeat(3,54px)/84px;gap:8px}
+#bar{left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px}
+#bar button{width:46px;height:52px;font-size:10px}
+#bar .on{border-color:#ffd23f;border-width:4px}
+#top{left:10px;top:10px;right:10px;display:flex;justify-content:space-between}
+#top button{padding:10px 14px}
+</style></head><body>
+<div id="top" class="abs"><button id="back">Wapas city</button><button id="fresh">Nayi duniya</button></div>
+<div id="cross" class="abs">+</div>
+<div id="move" class="abs">
+<button data-k="f" style="grid-area:1/2">▲</button><button data-k="l" style="grid-area:2/1">◀</button>
+<button data-k="r" style="grid-area:2/3">▶</button><button data-k="b" style="grid-area:3/2">▼</button></div>
+<div id="act" class="abs"><button id="put">Lagao</button><button id="dig">Todo</button><button data-k="j">Koodo</button></div>
+<div id="bar" class="abs"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const W=48,H=24,KEY='yw-blocks-v1',$=i=>document.getElementById(i);
+const R=new THREE.WebGLRenderer({antialias:false});R.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x8ecbff);S.fog=new THREE.Fog(0x8ecbff,22,55);
+const C=new THREE.PerspectiveCamera(72,1,.1,100);C.rotation.order='YXZ';
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+S.add(new THREE.HemisphereLight(0xffffff,0x665544,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.35);sun.position.set(1,2,.5);S.add(sun);
+
+// block textures (drawn in code)
+function mat(color){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');
+g.fillStyle=color;g.fillRect(0,0,16,16);
+for(let i=0;i<90;i++){g.fillStyle=Math.random()<.5?'#0002':'#fff2';g.fillRect(Math.random()*16|0,Math.random()*16|0,2,1)}
+const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;return new THREE.MeshLambertMaterial({map:t})}
+const dirt=mat('#8a5a36'),grass=mat('#55a83c');
+const TYPES=[null,
+{n:'Ghaas',m:[dirt,dirt,grass,dirt,dirt,dirt]},{n:'Mitti',m:dirt},{n:'Patthar',m:mat('#858a90')},
+{n:'Lakdi',m:mat('#6e4a24')},{n:'Patte',m:mat('#2f7d32')},{n:'Ret',m:mat('#dfcb8a')},{n:'Eent',m:mat('#b0483a')}];
+
+let world=new Uint8Array(W*W*H),edits={};
+const inside=(x,y,z)=>x>=0&&x<W&&z>=0&&z<W&&y>=0&&y<H;
+const idx=(x,y,z)=>x+W*(z+W*y);
+const get=(x,y,z)=>inside(x,y,z)?world[idx(x,y,z)]:0;
+function set(x,y,z,t){if(inside(x,y,z))world[idx(x,y,z)]=t}
+const save=seed=>{try{localStorage.setItem(KEY,JSON.stringify({seed:SEED,edits}))}catch(e){}};
+let SEED=Math.random()*1000;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){SEED=d.seed;edits=d.edits}}catch(e){}
+const height=(x,z)=>Math.round(8+Math.sin((x+SEED)/7)*2+Math.cos((z+SEED*2)/6)*2+Math.sin((x+z+SEED)/11)*2);
+for(let x=0;x<W;x++)for(let z=0;z<W;z++){const h=height(x,z);
+for(let y=0;y<=h;y++)set(x,y,z,h<7&&y>h-2?6:y==h?1:y>h-3?2:3)}
+for(let x=3;x<W-3;x+=7)for(let z=3;z<W-3;z+=7){const tx=x+((x*z+SEED|0)%3),h=height(tx,z);if(h<7)continue;
+for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let c=3;c<=5;c++)if(Math.abs(a)+Math.abs(b)+c-3<4)set(tx+a,h+c,z+b,5);
+for(let y=1;y<=4;y++)set(tx,h+y,z,4)}
+for(const k in edits)world[k]=edits[k];
+
+const geo=new THREE.BoxGeometry(1,1,1),meshes=[],m4=new THREE.Matrix4();
+function build(){
+const list=TYPES.map(()=>[]);
+for(let y=0;y<H;y++)for(let z=0;z<W;z++)for(let x=0;x<W;x++){const t=get(x,y,z);
+if(t&&!(get(x+1,y,z)&&get(x-1,y,z)&&get(x,y+1,z)&&get(x,y-1,z)&&get(x,y,z+1)&&get(x,y,z-1)))list[t].push(x,y,z)}
+for(let t=1;t<TYPES.length;t++){const p=list[t],n=p.length/3;let m=meshes[t];
+if(!m||m.userData.cap<n){if(m)S.remove(m);m=meshes[t]=new THREE.InstancedMesh(geo,TYPES[t].m,n+300);m.userData.cap=n+300;m.frustumCulled=false;S.add(m)}
+for(let i=0;i<n;i++)m.setMatrixAt(i,m4.makeTranslation(p[i*3]+.5,p[i*3+1]+.5,p[i*3+2]+.5));
+m.count=n;m.instanceMatrix.needsUpdate=true}}
+build();
+
+const pos=new THREE.Vector3(W/2+.5,H,W/2+.5);let vy=0,yaw=0,pitch=-.3,ground=false,sel=7;
+const hit=(x,y,z)=>{for(const a of[-.3,.3])for(const b of[-.3,.3])for(const c of[0,.9,1.7])
+if(x+a<0||x+a>=W||z+b<0||z+b>=W||get(Math.floor(x+a),Math.floor(y+c),Math.floor(z+b)))return true;return false};
+
+function aim(){const d=new THREE.Vector3(0,0,-1).applyEuler(C.rotation),p=C.position.clone();let prev=null;
+for(let i=0;i<120;i++){p.addScaledVector(d,.05);const c=[Math.floor(p.x),Math.floor(p.y),Math.floor(p.z)];
+if(get(...c))return{c,prev};prev=c}return null}
+function change(c,t){set(...c,t);edits[idx(...c)]=t;save();build()}
+$('dig').onpointerdown=()=>{const a=aim();if(a&&a.c[1]>0)change(a.c,0)};
+$('put').onpointerdown=()=>{const a=aim();if(!a||!a.prev||!inside(...a.prev))return;
+set(...a.prev,sel);const stuck=hit(pos.x,pos.y,pos.z);set(...a.prev,0);if(!stuck)change(a.prev,sel)};
+
+TYPES.slice(1).forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.n;
+if(i+1==sel)b.className='on';
+b.onpointerdown=()=>{sel=i+1;[...$('bar').children].forEach(x=>x.className='');b.className='on'};$('bar').append(b)});
+
+const keys={};
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+b.onpointerdown=e=>{keys[k]=1;b.setPointerCapture(e.pointerId)};
+b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0});
+const map={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',Space:'j'};
+onkeydown=e=>keys[map[e.code]]=1;onkeyup=e=>keys[map[e.code]]=0;
+
+let look=null;const cv=R.domElement;
+cv.onpointerdown=e=>{look={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!look||e.pointerId!=look.id)return;yaw-=(e.clientX-look.x)*.006;
+pitch=Math.max(-1.5,Math.min(1.5,pitch-(e.clientY-look.y)*.006));look.x=e.clientX;look.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=()=>look=null;
+
+$('back').onclick=()=>location.href='index.html';
+let armed=false;
+$('fresh').onclick=()=>{if(!armed){armed=true;$('fresh').textContent='Pakka? Phir dabao';
+setTimeout(()=>{armed=false;$('fresh').textContent='Nayi duniya'},3000);return}
+try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+
+let last=performance.now();
+function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;
+let f=(keys.f||0)-(keys.b||0),s=(keys.r||0)-(keys.l||0);
+const n=(Math.hypot(f,s)||1),v=4.5*dt/n,sin=Math.sin(yaw),cos=Math.cos(yaw);
+const dx=(-sin*f+cos*s)*v,dz=(-cos*f-sin*s)*v;
+if(!hit(pos.x+dx,pos.y,pos.z))pos.x+=dx;
+if(!hit(pos.x,pos.y,pos.z+dz))pos.z+=dz;
+if(keys.j&&ground){vy=7.5;ground=false}
+vy-=22*dt;const ny=pos.y+vy*dt;
+if(hit(pos.x,ny,pos.z)){if(vy<0){ground=true;pos.y=Math.floor(ny)+1}vy=0}else{pos.y=ny;ground=false}
+C.position.set(pos.x,pos.y+1.55,pos.z);C.rotation.set(pitch,yaw,0);
+R.render(S,C);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
