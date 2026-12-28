@@ -20,7 +20,7 @@ Upload all project files together to the root of the same GitHub Pages repositor
 
 ## Publish / update on GitHub Pages
 1. Open your `yashwant-world` repository.
-2. Upload/replace all six files in the repository root.
+2. Upload/replace all files (every .js file, index.html and style.css) in the repository root.
 3. Commit the changes.
 4. Open the published game and refresh. If an older version remains, clear that site's cached data or try a private browser tab.
 
@@ -40,3 +40,17 @@ Upload all project files together to the root of the same GitHub Pages repositor
 - `YWR_Protagonist.glb` is loaded as the main player model when available. Keep it in the same repository root as `index.html` and `game.js`.
 - If the GLB fails to load, the built-in procedural character remains as a fallback.
 - The supplied GLB is static and is not rigged/skinned; Idle, Walking and Running animation clips are not included yet. The existing game movement controls still move the player.
+
+## Open World Expansion V1
+- Added a small Indian village district with houses, crop plots, a highway dhaba and market stalls.
+- Added railway tracks, station and a moving train scenery prop.
+- Added an airport runway, terminal and moving aircraft scenery prop.
+- Added a lake, shoreline and moving boat scenery prop.
+- Added extra parked vehicle variants and village pedestrians.
+- Added a World Explorer menu guide.
+
+Note: This is a procedural scenery expansion within the existing map boundaries. The train, aircraft and boat are visual world props in this version, not yet player-drivable transport. Online multiplayer remains the existing PeerJS room system and requires internet access. This is still a browser game, not a native Android APK.
+
+## V4 map fix
+- Village, market, farms, railway, airport and lake moved outside the city, linked by new roads.
+- Added collision to the new buildings, lake and parked vehicles.

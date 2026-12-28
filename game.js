@@ -26,11 +26,13 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 /* ---------- city ---------- */
 const colliders=[],solid=(x,z,w,d)=>colliders.push({x,z,hw:w/2,hd:d/2});
 const roads=[-240,-160,-80,0,80,160,240];
-box(600,1,600,0x4f7a45,0,-.55,0);
+box(840,1,840,0x4f7a45,60,-.55,80);
 const asphalt=canvasTex(64,64,g=>{g.fillStyle='#3a3d44';g.fillRect(0,0,64,64);for(let i=0;i<500;i++){g.fillStyle=R()<.5?'#33363c':'#43464e';g.fillRect(R()*64,R()*64,2,2)}});
 asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.set(2,70);
 const roadM=new T.MeshPhongMaterial({map:asphalt,shininess:18});
 const dashes=[];
+const linkRoads=[[0,267,14,40],[0,287,400,14],[292,0,90,14],[276,160,58,14],[-251.5,160,9,14]];
+for(const[x,z,w,d]of linkRoads)box(w,.1,d,0x474d5c,x,-.015,z);
 for(const r of roads){
  box(14,.1,494,roadM,r,-.01,0);
  const h=box(14,.1,494,roadM,0,-.02,r);h.rotation.y=Math.PI/2;
@@ -318,7 +320,7 @@ function collide(o){
   const dx=o.x-c.x,dz=o.z-c.z,px=c.hw+r-Math.abs(dx),pz=c.hd+r-Math.abs(dz);
   if(px>0&&pz>0){hit=true;if(px<pz)o.x+=dx<0?-px:px;else o.z+=dz<0?-pz:pz}
  }
- o.x=clamp(o.x,-250,250);o.z=clamp(o.z,-250,250);return hit;
+ o.x=clamp(o.x,-295,410);o.z=clamp(o.z,-250,390);return hit;
 }
 function update(dt){
  const turn=(key.left?1:0)-(key.right?1:0);
@@ -408,6 +410,7 @@ function minimap(){
  const p=driving||me,S=.6,X=x=>60-(x-p.x)*S,Y=z=>60-(z-p.z)*S;
  mg.fillStyle='#24402c';mg.fillRect(0,0,120,120);mg.fillStyle='#8a909c';
  for(const r of roads){mg.fillRect(X(r)-4,Y(247),8,494*S);mg.fillRect(X(247),Y(r)-4,494*S,8)}
+ for(const[x,z,w,d]of linkRoads)mg.fillRect(X(x+w/2),Y(z+d/2),w*S,d*S);
  const dot=(x,z,c,r=3)=>{mg.fillStyle=c;mg.beginPath();mg.arc(X(x),Y(z),r,0,7);mg.fill()};
  places.forEach(q=>dot(q.x,q.z,found.includes(q.name)?'#3ee07a':'#ffc531'));
  Object.values(fleet).forEach(v=>dot(v.x,v.z,'#4aa8ff'));
