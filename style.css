@@ -53,5 +53,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pad button#gas{font-size:10.5px}
 #wantedStars{top:84px!important;left:128px;right:auto!important}
 @media(orientation:landscape){#turboBtn{left:156px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}}
+/* chhoti screen par menu button se bhi scroll ho */
+.screen button{touch-action:pan-y}
+@media(max-width:600px){#taxiBtn{top:172px!important}}
 /* halke aasman par bhi text padha jaye */
 #info,#toast,#wantedStars{text-shadow:-1px -1px 0 #101a33,1px -1px 0 #101a33,-1px 1px 0 #101a33,1px 1px 0 #101a33,0 2px 4px #000}

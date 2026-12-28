@@ -2,6 +2,7 @@
 (()=>{
 const LIB='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',PRE='yashwant-world-v5-';
 const COL=[0xff3d81,0x22d3ee,0xa3e635,0xfb923c];
+const MAX_PLAYERS=4;
 let peer=null,host=false,link=null,slot=0,code='',from='menu',race=null,ranks=0;
 const conns=new Map(),others=new Map();
 let myName='';try{myName=localStorage.getItem('yw-name')||''}catch(e){}
@@ -10,7 +11,7 @@ let myName='';try{myName=localStorage.getItem('yw-name')||''}catch(e){}
 const el=(tag,text,p)=>{const e=document.createElement(tag);e.textContent=text;p.appendChild(e);return e};
 const scr=el('div','',document.body);scr.className='screen hide';
 el('h2','Dosto ke saath',scr);
-const status=el('p','Room banao ya code daal kar judo',scr);
+const status=el('p','Online · maximum 4 players (1 Host + 3 friends)',scr);
 const field=(hint,max)=>{const i=el('input','',scr);i.placeholder=hint;i.maxLength=max;i.style.cssText='width:min(280px,90%);padding:12px;border-radius:12px;border:2px solid #ffc531;font-size:16px;user-select:text;-webkit-user-select:text;touch-action:auto';return i};
 const nameIn=field('Apna naam',10);nameIn.value=myName;
 const btn=(t,fn,p=scr)=>{const b=el('button',t,p);b.onclick=fn;return b};
@@ -32,27 +33,39 @@ function loadLib(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{co
 let busy=false;
 async function connect(asHost){
  if(peer||busy)return;
- const c=asHost?Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[R()*31|0]).join(''):codeIn.value.trim().toUpperCase();
+ const alphabet='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+ const c=asHost?Array.from({length:5},()=>alphabet[Math.floor(R()*alphabet.length)]).join(''):codeIn.value.trim().toUpperCase();
  if(c.length!==5)return say('5 akshar ka code daalo');
  myName=nameIn.value.trim()||'Player';try{localStorage.setItem('yw-name',myName)}catch(e){}
  busy=true;status.textContent='Jud rahe hain…';
  try{await loadLib()}catch(e){busy=false;return say('Internet check karo')}
  busy=false;host=asHost;code=c;slot=0;
- peer=host?new Peer(PRE+code):new Peer();ui();
- const timer=setTimeout(()=>leave('Connect nahi hua. Dobara try karo'),15000);
+ try{peer=host?new Peer(PRE+code):new Peer()}catch(e){peer=null;ui();return say('Room shuru nahi hua. Dobara try karo')}
+ ui();
+ const timer=setTimeout(()=>{if(peer)leave('Connect nahi hua. Dobara try karo')},20000);
  peer.on('open',()=>{
-  if(host){clearTimeout(timer);say('Room code: '+code+' (dosto ko bhejo)');return}
+  if(host){clearTimeout(timer);say('Room code: '+code+' · Players: 1/'+MAX_PLAYERS+' (dosto ko bhejo)');return}
   link=peer.connect(PRE+code,{reliable:true});
-  link.on('open',()=>{clearTimeout(timer);say('Room '+code+' se jud gaye')});
-  link.on('data',onData);link.on('close',()=>{if(peer)leave('Room band ho gaya')});
+  link.on('open',()=>{clearTimeout(timer);say('Room '+code+' se jud gaye · 2-'+MAX_PLAYERS+' players')});
+  link.on('data',onData);
+  link.on('close',()=>{clearTimeout(timer);if(peer)leave('Room band ho gaya')});
+  link.on('error',()=>{clearTimeout(timer);if(peer)leave('Connection error. Dobara judo')});
  });
  peer.on('connection',k=>{
   k.on('open',()=>{
-   const used=[...conns.values()].map(v=>v.slot),s=[1,2,3].find(n=>!used.includes(n));
-   if(!host||!s){k.close();return}
-   conns.set(k.peer,{k,slot:s});k.send({t:'hi',slot:s});say('Naya dost juda ('+(conns.size+1)+'/4)');
+   // Host slot 0 + guest slots 1-3 = maximum four players.
+   const used=[...conns.values()].map(v=>v.slot);
+   const s=[1,2,3].find(n=>!used.includes(n));
+   if(!host||!s||conns.size>=MAX_PLAYERS-1){k.close();return}
+   conns.set(k.peer,{k,slot:s});
+   k.send({t:'hi',slot:s,max:MAX_PLAYERS});
+   say('Players: '+(conns.size+1)+'/'+MAX_PLAYERS);
    k.on('data',m=>fromGuest(k.peer,m));
-   k.on('close',()=>{conns.delete(k.peer);drop(k.peer);send({t:'bye',id:k.peer})});
+   k.on('close',()=>{
+    conns.delete(k.peer);drop(k.peer);send({t:'bye',id:k.peer});
+    if(peer&&host)say('Player left · '+(conns.size+1)+'/'+MAX_PLAYERS);
+   });
+   k.on('error',()=>{conns.delete(k.peer);drop(k.peer)});
   });
  });
  peer.on('disconnected',()=>{if(peer&&!peer.destroyed)peer.reconnect()});
@@ -83,17 +96,21 @@ function apply(id,m){
  Object.assign(o,{x:m.x,y:m.y,z:m.z,h:m.h,seen:Date.now()});
 }
 function fromGuest(id,m){
- if(!m)return;
- if(m.t==='s'){const msg={...m,id,slot:conns.get(id).slot};apply(id,msg);send(msg,id)}
- if(m.t==='fin')finish(String(m.n).slice(0,10),Number(m.time)||0);
+ if(!m||!conns.has(id)||typeof m.t!=='string')return;
+ if(m.t==='s'){
+  const msg={...m,id,slot:conns.get(id).slot};
+  apply(id,msg);send(msg,id);
+ }
+ if(m.t==='fin'&&Number.isFinite(Number(m.time)))
+  finish(String(m.n||'Player').slice(0,10),Math.max(0,Number(m.time)));
 }
 function onData(m){
- if(!m)return;
- if(m.t==='hi')slot=m.slot;
- if(m.t==='s')apply(m.id,m);
- if(m.t==='bye')drop(m.id);
- if(m.t==='race')beginRace(m.pts);
- if(m.t==='res')say('#'+m.rank+' '+m.name+' · '+m.time.toFixed(1)+'s');
+ if(!m||typeof m.t!=='string')return;
+ if(m.t==='hi'&&Number.isInteger(m.slot)&&m.slot>=1&&m.slot<MAX_PLAYERS)slot=m.slot;
+ if(m.t==='s'&&typeof m.id==='string')apply(m.id,m);
+ if(m.t==='bye'&&typeof m.id==='string')drop(m.id);
+ if(m.t==='race'&&host===false)beginRace(m.pts);
+ if(m.t==='res'&&Number.isFinite(m.time))say('#'+m.rank+' '+String(m.name||'Player').slice(0,10)+' · '+m.time.toFixed(1)+'s');
 }
 setInterval(()=>{
  if(!peer)return;
