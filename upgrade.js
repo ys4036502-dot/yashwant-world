@@ -30,7 +30,7 @@ updateMission=()=>{
  m0();if(!job)return;
  const q=target(),p=driving||me,d=Math.round(Math.hypot(p.x-q.x,p.z-q.z));
  $('missionText').textContent=job.onboard
-  ?q.name+' chhodo · '+d+' m · ₹'+job.fare+(job.time>0?' · tip '+Math.ceil(job.time)+'s':'')
+  ?q.name+' chhodo · '+d+' m · ¥'+job.fare+(job.time>0?' · tip '+Math.ceil(job.time)+'s':'')
   :q.name+' se sawari lo · '+d+' m';
 };
 const u0=update;
@@ -41,7 +41,7 @@ update=dt=>{
   if(job.onboard)job.time-=dt;
   if(driving===fleet.car&&Math.abs(driving.v)<2&&Math.hypot(p.x-q.x,p.z-q.z)<10){
    if(!job.onboard){job.onboard=true;rider.visible=false;toast('Sawari baith gayi!')}
-   else{const pay=Math.round(job.fare*(job.time>0?1.5:1));cash+=pay;endJob('Kiraya mila +₹'+pay);persist()}
+   else{const pay=Math.round(job.fare*(job.time>0?1.5:1));cash+=pay;endJob('Kiraya mila +¥'+pay);persist()}
   }
  }
  const t=target(),dx=t.x-p.x,dz=t.z-p.z;
@@ -74,17 +74,17 @@ const apply=()=>{for(const k in names){
  const u=up[k];SPEC[k].max=base[k].max*(1+.12*u.lv);SPEC[k].acc=base[k].acc*(1+.2*u.lv);
  paintM[k].forEach(m=>m.color.setHex(colors[u.col]??orig[k]))}};
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(up))}catch(e){}persist();apply();draw();updateMission()};
-function spend(n){if(cash<n){$('shopMsg').textContent='₹'+(n-cash)+' aur chahiye. Mission ya taxi se kamao.';return false}cash-=n;return true}
+function spend(n){if(cash<n){$('shopMsg').textContent='¥'+(n-cash)+' aur chahiye. Mission ya taxi se kamao.';return false}cash-=n;return true}
 
 const shop=document.createElement('div');shop.className='screen hide';document.body.appendChild(shop);
 const btn=(text,fn,parent)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;parent.appendChild(b);return b};
 let sel='car',from='menu';
 function draw(msg){
  const u=up[sel],price=[500,1000,2000][u.lv],next=(u.col+1)%colors.length,free=u.own.includes(next);
- shop.innerHTML='<h2>Upgrade shop</h2><p>₹ '+cash+'</p><p id="shopMsg"></p>';
+ shop.innerHTML='<h2>Upgrade shop</h2><p>¥ '+cash+'</p><p id="shopMsg"></p>';
  btn('Gaadi: '+names[sel],()=>{const a=Object.keys(names);sel=a[(a.indexOf(sel)+1)%a.length];draw()},shop);
- btn(price?'Speed level '+(u.lv+1)+' kharido · ₹'+price:'Speed full (level 3)',()=>{if(price&&spend(price)){u.lv++;keep()}},shop);
- btn('Agla rang'+(free?'':' · ₹300'),()=>{if(free||spend(300)){if(!free)u.own.push(next);u.col=next;keep()}},shop);
+ btn(price?'Speed level '+(u.lv+1)+' kharido · ¥'+price:'Speed full (level 3)',()=>{if(price&&spend(price)){u.lv++;keep()}},shop);
+ btn('Agla rang'+(free?'':' · ¥300'),()=>{if(free||spend(300)){if(!free)u.own.push(next);u.col=next;keep()}},shop);
  btn('Back',()=>show(from),shop);
 }
 const s0=show;

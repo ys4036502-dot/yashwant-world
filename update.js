@@ -11,7 +11,7 @@ update=dt=>{
  mz.color.set(state_(0));mx.color.set(state_(1));
  traffic.forEach((c,i)=>{
   if(state_(c.axis)==='#22dd55'||!roads.some(r=>{const d=(r-old[i])*c.dir;return d>9&&d<12}))return;
-  c.p=old[i];c.x=c.axis?c.p:c.road-c.dir*3.5;c.z=c.axis?c.road+c.dir*3.5:c.p;c.g.position.set(c.x,0,c.z);
+  c.p=old[i];c.x=c.axis?c.p:c.road+c.dir*3.5;c.z=c.axis?c.road-c.dir*3.5:c.p;c.g.position.set(c.x,0,c.z);
  });
 };
 /* raat ki street light aur geeli sadak */
@@ -51,13 +51,13 @@ const list=[['5 jagah khojo',500,()=>found.length>=5],['Saari jagah khojo',2000,
  ['100 km/h chhuo',400,()=>driving&&Math.abs(driving.v)*3.6>=100],
  ['Raat ki baarish mein drive karo',700,()=>driving&&Math.abs(driving.v)>8&&weather==='rain'&&(clock<.25||clock>.75)]];
 setInterval(()=>{if(state!=='play')return;for(const[n,r,ok]of list)if(!done.includes(n)&&ok()){
- done.push(n);cash+=r;toast('Challenge poora: '+n+' +₹'+r);try{localStorage.setItem('yw-rewards',JSON.stringify(done))}catch(e){}persist();updateMission()}},1000);
+ done.push(n);cash+=r;toast('Challenge poora: '+n+' +¥'+r);try{localStorage.setItem('yw-rewards',JSON.stringify(done))}catch(e){}persist();updateMission()}},1000);
 const scr=document.createElement('div');scr.className='screen hide';document.body.appendChild(scr);
 let from='menu';
 const btn=(t,fn,p)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;p.appendChild(b)};
 const s1=show;show=s=>{s1(s);scr.classList.toggle('hide',s!=='goals')};
 for(const id of['menu','pause'])btn('Challenges',()=>{from=state;scr.innerHTML='<h2>Challenges</h2>';
- for(const[n,r]of list){const p=document.createElement('p');p.textContent=(done.includes(n)?'✅ ':'⬜ ')+n+' · ₹'+r;scr.appendChild(p)}
+ for(const[n,r]of list){const p=document.createElement('p');p.textContent=(done.includes(n)?'✅ ':'⬜ ')+n+' · ¥'+r;scr.appendChild(p)}
  btn('Back',()=>show(from),scr);show('goals')},$(id));
 
 /* radio: saved volume aur Sound Off */

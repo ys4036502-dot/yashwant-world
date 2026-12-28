@@ -58,7 +58,7 @@ update=dt=>{
  safe=nearest>60?safe+dt:0;
  if(safe>7){safe=0;if(--wanted<=0){clearPolice();toast('Bach gaye!')}}
  caught=nearest<5.5&&(!driving||Math.abs(driving.v)<4)&&p.y<2?caught+dt:0;
- if(caught>2){cash=Math.max(0,cash-200);clearPolice();toast('Pakde gaye! Jurmana ₹200');persist()}
+ if(caught>2){cash=Math.max(0,cash-200);clearPolice();toast('Pakde gaye! Jurmana ¥200');persist()}
 };
 
 const N=600,pos=new Float32Array(N*6);

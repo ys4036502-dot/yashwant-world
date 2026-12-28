@@ -1,0 +1,11 @@
+/* Japan Edition UI: ai (indigo), shu (laal), sakura, sona */
+.screen{background:linear-gradient(rgba(20,33,61,.9),rgba(20,33,61,.72)),repeating-radial-gradient(circle at 50% 100%,transparent 0 16px,#f7b2c433 17px 19px)}
+h1{font-style:normal;color:#fff7ec;text-shadow:4px 4px 0 #d63a27;letter-spacing:2px}
+h1::after{content:'ヤシュワントワールド';display:block;margin-top:8px;font-size:.3em;color:#f7b2c4;text-shadow:none}
+h2,#about h2{color:#f7b2c4}
+button{border-color:#e9b44c;border-radius:6px;background:rgba(20,33,61,.82)}
+.screen button{background:#fff7ec;color:#14213d;border:0;border-left:10px solid #d63a27}
+.screen button:active,button.on,.pad button.on{background:#d63a27;color:#fff}
+.pad button{border-radius:50%;background:rgba(20,33,61,.82)}
+#map{border-color:#d63a27}
+#mission{border-color:#d63a27;border-radius:4px;background:rgba(20,33,61,.85)}#mission b{color:#f7b2c4}
