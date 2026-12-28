@@ -90,10 +90,17 @@
   }
   const oldUpdate=update;
   update=dt=>{
+    const before=(driving||me).x;
     oldUpdate(dt);
     if(dt>0){
       const t=performance.now()*.0001;
       train.position.set(railX,0,Math.sin(t)*205);
+      // Train collision: dibbe local z -16.5 se 26.5 tak hain
+      const p=driving||me,r=driving?driving.s.r:me.r,dz=p.z-train.position.z,half=2.6+r;
+      if(p.y<3&&dz>-16.5-r&&dz<26.5+r&&(Math.abs(p.x-railX)<half||(before-railX)*(p.x-railX)<0)){
+        p.x=railX+(before<railX?-half:half);
+        if(driving){driving.v*=.4;driving.g.position.x=p.x;}else man.position.x=p.x;
+      }
       boat.position.set(330,.1,160+Math.sin(t*1.8)*8);boat.rotation.y=Math.sin(t*1.8)*.25;
       plane.position.x=360+Math.sin(t*.45)*8;plane.position.z=-80+Math.cos(t*.45)*38;plane.rotation.y=Math.PI/2-t*.45;
       villagers.forEach((v,i)=>{v.g.position.set(v.x+Math.sin(t+i)*2,0,v.z+Math.cos(t*.7+i)*2);v.g.rotation.y=t+i});
@@ -102,7 +109,10 @@
   // Simple player clothing customization; the original player and controls remain intact.
   const shirtColors=[0x246b83,0x9b3448,0x34764d,0x8b672b,0x4a4c91];
   let shirtIndex=0;try{shirtIndex=Math.max(0,shirtColors.indexOf(Number(localStorage.getItem('yw-shirt'))));}catch(e){}
-  const recolor=()=>{man.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0x246b83)o.material.color.setHex(shirtColors[shirtIndex]);});};
+  // Shirt ke materials ek baar yaad rakho, taaki rang baar-baar badle
+  const shirtMats=[];
+  man.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0x246b83)shirtMats.push(o.material);});
+  const recolor=()=>shirtMats.forEach(m=>m.color.setHex(shirtColors[shirtIndex]));
   recolor();
   // Add a discoverable world guide without replacing any existing menu or game controls.
   const menu=$('menu');

@@ -93,7 +93,7 @@ for(const id of['menu','pause'])btn('Upgrade shop',()=>{from=state;draw();show('
 
 const taxi=btn('Taxi',startJob,$('hud'));taxi.id='taxiBtn';
 const css=document.createElement('style');
-css.textContent='#taxiBtn{position:fixed;right:8px;top:112px;width:80px;height:40px;z-index:6;font-size:13px}@media(orientation:landscape){#taxiBtn{right:150px;top:8px;height:48px}}';
+css.textContent='#taxiBtn{position:fixed;right:8px;top:180px;width:80px;height:40px;z-index:6;font-size:13px}@media(orientation:landscape){#taxiBtn{right:150px;top:8px;height:48px}}';
 document.head.appendChild(css);
 apply();updateMission();
 })();
