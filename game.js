@@ -187,6 +187,37 @@ function makeHuman(topColor=0x246b83,bottomColor=0x202a3a,skinColor=0xb87952){
 }
 const man=makeHuman(0x246b83,0x202a3a,0xb87952),limbs=man.userData.limbs;
 scene.add(man);
+// YWR Protagonist: load the supplied GLB model; keep the original animated
+// procedural avatar as a fallback if the model or network loader is unavailable.
+if (T.GLTFLoader) {
+ const avatarLoader = new T.GLTFLoader();
+ avatarLoader.load('YWR_Protagonist.glb', gltf => {
+  const avatar = gltf.scene;
+  avatar.scale.setScalar(0.92);
+  avatar.position.set(0, 0, 0);
+  avatar.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  man.add(avatar);
+  // Static model ke parts ko joints mein baandh kar chalne ki animation
+  const parts=[];avatar.traverse(o=>{if(o.isMesh)parts.push(o)});
+  const joint=(parent,x,y)=>{const j=new T.Group();j.position.set(x,y,0);parent.add(j);return j};
+  man.updateMatrixWorld(true);
+  const at=(x,y)=>[x*.92,y*.92];
+  const arms=[-1,1].map(s=>joint(man,...at(s*.45,1.8))),legs=[1,-1].map(s=>joint(man,...at(s*.17,1.05)));
+  legs.forEach(l=>l.userData.knee=joint(l,0,-.57*.92));
+  man.updateMatrixWorld(true);
+  for(const o of parts){
+   const n=o.name.replace(/_/g,' ')+' '+(o.parent.name||'').replace(/_/g,' ');
+   const side=/Left/.test(n)?-1:1;
+   if(/upper arm|elbow|forearm|hand|Watch/i.test(n))arms[side<0?0:1].attach(o);
+   else if(/thigh/i.test(n))legs[side>0?0:1].attach(o);
+   else if(/knee|lower leg|sneaker/i.test(n))legs[side>0?0:1].userData.knee.attach(o);
+  }
+  limbs.splice(0,limbs.length,...arms,...legs);
+  // The supplied GLB is a static first-pass model, so retain the old avatar
+  // invisibly as a fallback and for its existing movement state/limb logic.
+  for (const child of [...man.children]) if (child !== avatar && !limbs.includes(child)) child.visible = false;
+ }, undefined, err => console.warn('YWR GLB could not load; using built-in character.', err));
+}
 const me={x:3.5,y:0,z:-20,h:0,v:0,r:.5,walk:0};
 let driving=null,current=fleet[save.type]?save.type:'car';
 function park(o,x,z,h){Object.assign(o,{x,z,h,v:0,y:0})}

@@ -47,3 +47,11 @@ button{font:700 16px system-ui,sans-serif;color:#fff;background:rgba(16,26,51,.7
 .about-copy{width:min(560px,94%);font-size:14px;line-height:1.55;text-align:left;background:rgba(5,12,25,.62);border:1px solid #52617a;border-radius:12px;padding:12px}
 #about button{margin-bottom:env(safe-area-inset-bottom)}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* button overlap fix */
+#gas{font-size:11px}
+.pad button#gas{font-size:10.5px}
+#wantedStars{top:84px!important;left:128px;right:auto!important}
+@media(orientation:landscape){#turboBtn{left:156px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}}
+/* halke aasman par bhi text padha jaye */
+#info,#toast,#wantedStars{text-shadow:-1px -1px 0 #101a33,1px -1px 0 #101a33,-1px 1px 0 #101a33,1px 1px 0 #101a33,0 2px 4px #000}

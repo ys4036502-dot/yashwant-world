@@ -5,8 +5,8 @@ const q0=quality;quality=()=>{q0();sun.castShadow=cfg.gfx>=1};quality();
 
 const stars=document.createElement('div');
 stars.style.cssText='position:fixed;top:56px;right:8px;font-size:20px;color:#ffc531;text-shadow:0 1px 3px #000;z-index:5;pointer-events:none';
-$('hud').appendChild(stars);
-const turbo=document.createElement('button');turbo.textContent='Turbo';
+stars.id='wantedStars';$('hud').appendChild(stars);
+const turbo=document.createElement('button');turbo.textContent='Turbo';turbo.id='turboBtn';
 turbo.style.cssText='position:fixed;left:12px;bottom:165px;width:68px;height:48px;z-index:6';
 $('hud').appendChild(turbo);
 let boost=false;
