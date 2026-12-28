@@ -1,5 +1,5 @@
 // Pehle network, net na ho to saved copy
-const CACHE='yw-v1';
+const CACHE='yw-v2';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

@@ -118,8 +118,12 @@
   const menu=$('menu');
   if(menu&&!menu.querySelector('[data-expansion-guide]')){
     const b=document.createElement('button');b.textContent='World Explorer';b.dataset.expansionGuide='1';menu.appendChild(b);
-    const style=document.createElement('button');style.textContent='Character Style';menu.appendChild(style);
-    style.addEventListener('click',()=>{shirtIndex=(shirtIndex+1)%shirtColors.length;recolor();try{localStorage.setItem('yw-shirt',String(shirtColors[shirtIndex]));}catch(e){}toast('Character shirt updated');});
+    const style=document.createElement('button');menu.appendChild(style);
+    // Button par hi rang dikhao, kyunki menu mein toast nahi dikhta
+    const shirtNames=['Neela','Laal','Hara','Bhura','Baingani'];
+    const label=()=>{style.textContent='Character Style: '+shirtNames[shirtIndex];style.style.background='#'+shirtColors[shirtIndex].toString(16).padStart(6,'0');};
+    label();
+    style.addEventListener('click',()=>{shirtIndex=(shirtIndex+1)%shirtColors.length;recolor();label();try{localStorage.setItem('yw-shirt',String(shirtColors[shirtIndex]));}catch(e){}toast('Character shirt updated');});
     b.addEventListener('click',()=>{
       let panel=document.getElementById('ywWorldGuide');
       if(!panel){panel=document.createElement('div');panel.id='ywWorldGuide';panel.className='screen';panel.style.zIndex='9';panel.innerHTML='<h2>YASHWANT WORLD · Explorer</h2><p>Village · Highway Dhaba · Village Market</p><p>Railway Station · Moving Train</p><p>Airport · Runway · Aircraft</p><p>Lake · Boat Ride · Extra Parked Vehicles</p><p>These are new scenery and moving world props in this build.</p><button id="ywGuideBack">Back</button>';document.body.appendChild(panel);panel.querySelector('#ywGuideBack').addEventListener('click',()=>panel.classList.add('hide'));}

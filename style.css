@@ -55,3 +55,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(orientation:landscape){#turboBtn{left:156px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}}
 /* halke aasman par bhi text padha jaye */
 #info,#toast,#wantedStars{text-shadow:-1px -1px 0 #101a33,1px -1px 0 #101a33,-1px 1px 0 #101a33,1px 1px 0 #101a33,0 2px 4px #000}
+
+/* menu buttons se bhi scroll ho */
+.screen button{touch-action:pan-y}
