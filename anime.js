@@ -15,7 +15,7 @@ function toon(m){
  return n;
 }
 function outline(o){
- if(o.userData.inked||!o.material.isMeshToonMaterial)return;o.userData.inked=true;
+ if(o.userData.real||o.userData.inked||!o.material.isMeshToonMaterial)return;o.userData.inked=true;
  const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
  const size=g.boundingBox.getSize(new T.Vector3()).multiply(o.scale),mid=g.boundingBox.getCenter(new T.Vector3());
  if(Math.max(size.x,size.y,size.z)<.25)return;
@@ -25,7 +25,7 @@ function outline(o){
 }
 function paint(){
  const meshes=[];scene.traverse(o=>{if(o.isMesh&&!o.userData.isInk)meshes.push(o)});
- for(const o of meshes){if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();if(o.material!==roadM)o.material=toon(o.material)}
+ for(const o of meshes){if(o.userData.real)continue;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();if(o.material!==roadM)o.material=toon(o.material)}
  for(const g of scene.children)if(g.isGroup&&g!==clouds){const list=[];g.traverse(o=>{if(o.isMesh&&!o.userData.isInk)list.push(o)});list.forEach(outline)}
  ink.visible=cfg.gfx>0;
 }
@@ -34,5 +34,10 @@ renderer.toneMapping=T.NoToneMapping;
 roadM.map=null;roadM.color.set(0x474d5c);roadM.needsUpdate=true;
 mat(0x9a9ea6).color.set(0x737985);
 paint();scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
-setInterval(paint,500); // GLB aur online dost baad mein aate hain
+setInterval(paint,500);
+// lag kam: door ke log aur gaadiyan draw na karein
+const u0=update;
+update=dt=>{u0(dt);const p=driving||me,far=[70,110,160][cfg.gfx];
+ for(const o of [...pedestrians,...traffic])o.g.visible=Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<far;};
+ // GLB aur online dost baad mein aate hain
 })();

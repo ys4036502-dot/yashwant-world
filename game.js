@@ -26,13 +26,11 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 /* ---------- city ---------- */
 const colliders=[],solid=(x,z,w,d)=>colliders.push({x,z,hw:w/2,hd:d/2});
 const roads=[-240,-160,-80,0,80,160,240];
-box(840,1,840,0x4f7a45,60,-.55,80);
+box(600,1,600,0x4f7a45,0,-.55,0);
 const asphalt=canvasTex(64,64,g=>{g.fillStyle='#3a3d44';g.fillRect(0,0,64,64);for(let i=0;i<500;i++){g.fillStyle=R()<.5?'#33363c':'#43464e';g.fillRect(R()*64,R()*64,2,2)}});
 asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.set(2,70);
 const roadM=new T.MeshPhongMaterial({map:asphalt,shininess:18});
 const dashes=[];
-const linkRoads=[[0,267,14,40],[0,287,400,14],[292,0,90,14],[276,160,58,14],[-251.5,160,9,14]];
-for(const[x,z,w,d]of linkRoads)box(w,.1,d,0x474d5c,x,-.015,z);
 for(const r of roads){
  box(14,.1,494,roadM,r,-.01,0);
  const h=box(14,.1,494,roadM,0,-.02,r);h.rotation.y=Math.PI/2;
@@ -189,42 +187,11 @@ function makeHuman(topColor=0x246b83,bottomColor=0x202a3a,skinColor=0xb87952){
 }
 const man=makeHuman(0x246b83,0x202a3a,0xb87952),limbs=man.userData.limbs;
 scene.add(man);
-// YWR Protagonist: load the supplied GLB model; keep the original animated
-// procedural avatar as a fallback if the model or network loader is unavailable.
-if (T.GLTFLoader) {
- const avatarLoader = new T.GLTFLoader();
- avatarLoader.load('YWR_Protagonist.glb', gltf => {
-  const avatar = gltf.scene;
-  avatar.scale.setScalar(0.92);
-  avatar.position.set(0, 0, 0);
-  avatar.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  man.add(avatar);
-  // Static model ke parts ko joints mein baandh kar chalne ki animation
-  const parts=[];avatar.traverse(o=>{if(o.isMesh)parts.push(o)});
-  const joint=(parent,x,y)=>{const j=new T.Group();j.position.set(x,y,0);parent.add(j);return j};
-  man.updateMatrixWorld(true);
-  const at=(x,y)=>[x*.92,y*.92];
-  const arms=[-1,1].map(s=>joint(man,...at(s*.45,1.8))),legs=[1,-1].map(s=>joint(man,...at(s*.17,1.05)));
-  legs.forEach(l=>l.userData.knee=joint(l,0,-.57*.92));
-  man.updateMatrixWorld(true);
-  for(const o of parts){
-   const n=o.name.replace(/_/g,' ')+' '+(o.parent.name||'').replace(/_/g,' ');
-   const side=/Left/.test(n)?-1:1;
-   if(/upper arm|elbow|forearm|hand|Watch/i.test(n))arms[side<0?0:1].attach(o);
-   else if(/thigh/i.test(n))legs[side>0?0:1].attach(o);
-   else if(/knee|lower leg|sneaker/i.test(n))legs[side>0?0:1].userData.knee.attach(o);
-  }
-  limbs.splice(0,limbs.length,...arms,...legs);
-  // The supplied GLB is a static first-pass model, so retain the old avatar
-  // invisibly as a fallback and for its existing movement state/limb logic.
-  for (const child of [...man.children]) if (child !== avatar && !limbs.includes(child)) child.visible = false;
- }, undefined, err => console.warn('YWR GLB could not load; using built-in character.', err));
-}
-const me={x:3.5,y:0,z:-20,h:0,v:0,r:.5,walk:0};
+const me={x:6.5,y:0,z:-20,h:0,v:0,r:.5,walk:0};
 let driving=null,current=fleet[save.type]?save.type:'car';
 function park(o,x,z,h){Object.assign(o,{x,z,h,v:0,y:0})}
-park(fleet.car,3.5,-12,0);park(fleet.bike,-4,-26,0);park(fleet.truck,3.5,-38,0);park(fleet.bus,-4,-48,0);
-if(save.pos){me.x=save.pos[0];me.z=save.pos[1];park(fleet[current],me.x+4,me.z,0)}
+park(fleet.car,9.5,-18,0);park(fleet.bike,-9,-26,0);park(fleet.truck,9.5,-38,0);park(fleet.bus,-9.2,-48,0);
+if(save.pos){me.x=save.pos[0];me.z=save.pos[1];park(fleet[current],me.x+4,me.z,0);collide(me);collide(fleet[current])}
 const traffic=[];
 for(let i=0;i<20;i++){const c=makeVehicle(i%5?'car':'truck',[0xffffff,0x2bb3a3,0xf08a24,0x7b5cd6,0x333a46][i%5]);Object.assign(c,{axis:i%2,road:[-160,-80,0,160][i/2%4|0],dir:i%4<2?1:-1,p:R()*480-240});traffic.push(c)}
 
@@ -249,7 +216,10 @@ document.querySelectorAll('[data-k]').forEach(b=>{
 const KB={ArrowUp:'gas',KeyW:'gas',ArrowDown:'rev',KeyS:'rev',Space:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'camL',KeyE:'camR'};
 addEventListener('keydown',e=>{if(KB[e.code])key[KB[e.code]]=true;if(e.code=='KeyF'&&state=='play')useVehicle()});
 addEventListener('keyup',e=>{if(KB[e.code])key[KB[e.code]]=false});
-addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
+addEventListener('blur',()=>{for(const k in key)key[k]=false});
+addEventListener('pagehide',()=>persist());
+addEventListener('keydown',e=>{if(e.code=='Escape'){if(state=='play'){persist();show('pause')}else if(state=='pause')show('play')}});
 let camYaw=0,drag=null;
 $('game').addEventListener('pointerdown',e=>drag={id:e.pointerId,x:e.clientX});
 addEventListener('pointermove',e=>{if(drag&&e.pointerId==drag.id){camYaw-=(e.clientX-drag.x)*.008;drag.x=e.clientX}});
@@ -320,7 +290,7 @@ function collide(o){
   const dx=o.x-c.x,dz=o.z-c.z,px=c.hw+r-Math.abs(dx),pz=c.hd+r-Math.abs(dz);
   if(px>0&&pz>0){hit=true;if(px<pz)o.x+=dx<0?-px:px;else o.z+=dz<0?-pz:pz}
  }
- o.x=clamp(o.x,-295,410);o.z=clamp(o.z,-250,390);return hit;
+ o.x=clamp(o.x,-250,250);o.z=clamp(o.z,-250,250);return hit;
 }
 function update(dt){
  const turn=(key.left?1:0)-(key.right?1:0);
@@ -410,7 +380,6 @@ function minimap(){
  const p=driving||me,S=.6,X=x=>60-(x-p.x)*S,Y=z=>60-(z-p.z)*S;
  mg.fillStyle='#24402c';mg.fillRect(0,0,120,120);mg.fillStyle='#8a909c';
  for(const r of roads){mg.fillRect(X(r)-4,Y(247),8,494*S);mg.fillRect(X(247),Y(r)-4,494*S,8)}
- for(const[x,z,w,d]of linkRoads)mg.fillRect(X(x+w/2),Y(z+d/2),w*S,d*S);
  const dot=(x,z,c,r=3)=>{mg.fillStyle=c;mg.beginPath();mg.arc(X(x),Y(z),r,0,7);mg.fill()};
  places.forEach(q=>dot(q.x,q.z,found.includes(q.name)?'#3ee07a':'#ffc531'));
  Object.values(fleet).forEach(v=>dot(v.x,v.z,'#4aa8ff'));
